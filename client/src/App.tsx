@@ -1,3 +1,7 @@
+/**
+ * FIFA World Cup 2026 Smart Stadium Platform - Main React Entry Point
+ * @module client/App
+ */
 import { Suspense, lazy } from 'react';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
