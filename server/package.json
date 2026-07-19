@@ -8,7 +8,8 @@
     "dev": "nodemon --exec npx tsx src/index.ts",
     "seed": "npx tsx prisma/seed.ts",
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
