@@ -7,6 +7,7 @@ import apiRoutes from './routes/api';
 import analyticsRoutes from './routes/analytics';
 import { errorHandler } from './middleware/error';
 import { securityAuditLogger } from './middleware/securityAudit';
+import { requestTimeout } from './middleware/requestTimeout';
 
 const app = express();
 
@@ -31,7 +32,7 @@ app.use(
 
 app.disable('x-powered-by');
 
-// Extra Security Headers
+// Extra Security Headers & Timeout Guards
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -39,6 +40,8 @@ app.use((_req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   next();
 });
+
+app.use(requestTimeout(15000));
 
 const allowedOrigins = env.CLIENT_ORIGIN
   ? env.CLIENT_ORIGIN.split(',').map((o) => o.trim())
@@ -69,6 +72,11 @@ app.use(securityAuditLogger);
 app.use('/api/chat', chatRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api', apiRoutes);
+
+// 404 Fallback Guard
+app.use((_req, res) => {
+  res.status(404).json({ success: false, error: 'Endpoint not found' });
+});
 
 // Global Error Handler
 app.use(errorHandler);
