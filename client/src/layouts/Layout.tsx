@@ -119,6 +119,11 @@ export const Layout = () => {
     }
   }, [countries, selectedCountryId, activeStadiumId, setActiveStadiumId]);
 
+  // Accessibility: Synchronize HTML document lang attribute
+  useEffect(() => {
+    document.documentElement.lang = userProfile.preferredLanguage || 'en';
+  }, [userProfile.preferredLanguage]);
+
   // Update temp state when userProfile changes
   useEffect(() => {
     setTempName(userProfile.name);
