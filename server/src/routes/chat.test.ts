@@ -51,6 +51,26 @@ describe('Chat Route Integration Tests', () => {
       expect(res.body.error).toContain('500 characters');
     });
 
+    it('returns 400 bad request for oversized profile fields', async () => {
+      const res = await request(app)
+        .post('/api/chat')
+        .send({
+          message: 'How can I find the step-free restroom?',
+          stadiumId: '00000000-0000-0000-0000-000000000000',
+          userProfile: {
+            name: 'A'.repeat(81),
+            preferredLanguage: 'en',
+            accessibilityPreference: 'step-free',
+            ticketSection: 'North Stand',
+            seatNumber: 'B-12'
+          }
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toContain('80 characters');
+    });
+
     it('returns 200 with mocked AI reply for valid inputs', async () => {
       const res = await request(app)
         .post('/api/chat')

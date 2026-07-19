@@ -24,7 +24,7 @@ describe('Dashboard Component', () => {
       </QueryClientProvider>
     );
     
-    expect(screen.getByText('Error loading dashboard telemetry.')).toBeInTheDocument();
+    expect(screen.getByText('Error loading stadium dashboard telemetry. Please verify connection.')).toBeInTheDocument();
   });
 
   it('renders loading indicator when activeStadiumId is set', () => {
@@ -48,7 +48,6 @@ describe('Dashboard Component', () => {
       </QueryClientProvider>
     );
 
-    // The typing-indicator div has aria-label="Loading dashboard data"
-    expect(screen.getByLabelText('Loading dashboard data')).toBeInTheDocument();
+    expect(screen.getByLabelText('Loading dashboard metrics')).toBeInTheDocument();
   });
 });

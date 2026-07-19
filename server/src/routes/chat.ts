@@ -5,16 +5,19 @@ import { rateLimiter } from '../middleware/rateLimiter';
 
 const router = Router();
 const MAX_CHAT_MESSAGE_LENGTH = 500;
+const MAX_PROFILE_NAME_LENGTH = 80;
+const MAX_PROFILE_SECTION_LENGTH = 80;
+const MAX_PROFILE_SEAT_LENGTH = 20;
 
 const chatRequestSchema = z.object({
   message: z.string().trim().min(1, 'Message is required').max(MAX_CHAT_MESSAGE_LENGTH, 'Message cannot exceed 500 characters'),
   stadiumId: z.string().uuid('Invalid Stadium ID format').nullable().optional(),
   userProfile: z.object({
-    name: z.string().default('Guest'),
+    name: z.string().trim().min(1, 'Name is required').max(MAX_PROFILE_NAME_LENGTH, 'Name cannot exceed 80 characters').default('Guest'),
     preferredLanguage: z.enum(['en', 'es', 'fr']).default('en'),
     accessibilityPreference: z.enum(['none', 'step-free', 'visual-assistance']).default('none'),
-    ticketSection: z.string().default('General Concourse'),
-    seatNumber: z.string().default('N/A')
+    ticketSection: z.string().trim().min(1, 'Ticket section is required').max(MAX_PROFILE_SECTION_LENGTH, 'Ticket section cannot exceed 80 characters').default('General Concourse'),
+    seatNumber: z.string().trim().min(1, 'Seat number is required').max(MAX_PROFILE_SEAT_LENGTH, 'Seat number cannot exceed 20 characters').default('N/A')
   }).optional()
 });
 

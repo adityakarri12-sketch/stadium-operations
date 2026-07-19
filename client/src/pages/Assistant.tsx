@@ -5,6 +5,35 @@ import { useStadium } from '../contexts/StadiumContext';
 import { useAuth } from '../contexts/AuthContext';
 import { Helmet } from 'react-helmet-async';
 
+interface SpeechRecognitionResultLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultEventLike {
+  results: Array<[SpeechRecognitionResultLike]>;
+}
+
+interface SpeechRecognitionInstanceLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionResultEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+interface SpeechRecognitionConstructorLike {
+  new (): SpeechRecognitionInstanceLike;
+}
+
+interface VoiceRecognitionWindow extends Window {
+  SpeechRecognition?: SpeechRecognitionConstructorLike;
+  webkitSpeechRecognition?: SpeechRecognitionConstructorLike;
+}
+
 const translations = {
   en: {
     title: 'AI Stadium Assistant',
@@ -68,7 +97,7 @@ export const Assistant = () => {
 
   // Voice STT states
   const [isListening, setIsListening] = useState(false);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstanceLike | null>(null);
 
   // Sync welcome message if language changes and it is the only message
   useEffect(() => {
@@ -175,7 +204,8 @@ export const Assistant = () => {
       }
       setIsListening(false);
     } else {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const voiceWindow = window as VoiceRecognitionWindow;
+      const SpeechRecognition = voiceWindow.SpeechRecognition || voiceWindow.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         alert('Voice recognition is not supported in this browser. Please use Google Chrome.');
         return;
@@ -194,12 +224,12 @@ export const Assistant = () => {
         setIsListening(true);
       };
 
-      rec.onresult = (event: any) => {
+      rec.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
         setInput(prev => prev ? prev + ' ' + transcript : transcript);
       };
 
-      rec.onerror = (e: any) => {
+      rec.onerror = (e) => {
         console.error('Speech recognition error:', e.error);
         setIsListening(false);
       };

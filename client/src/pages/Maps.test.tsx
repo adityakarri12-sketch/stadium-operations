@@ -12,18 +12,24 @@ beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
 
   // Mock speechSynthesis which is missing in jsdom
-  (window as any).speechSynthesis = {
-    cancel: vi.fn(),
-    speak: vi.fn(),
-  } as any;
-  (window as any).SpeechSynthesisUtterance = class {
-    lang = '';
-    text = '';
-  };
+  Object.defineProperty(window, 'speechSynthesis', {
+    value: {
+      cancel: vi.fn(),
+      speak: vi.fn(),
+    },
+    configurable: true,
+  });
+  Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+    value: class MockSpeechSynthesisUtterance {
+      lang = '';
+      text = '';
+    },
+    configurable: true,
+  });
 });
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
-  const original = await importOriginal<any>();
+  const original = await importOriginal<typeof import('@tanstack/react-query')>();
   return {
     ...original,
     useQuery: vi.fn(),
@@ -65,7 +71,7 @@ describe('Maps Component', () => {
       },
       isLoading: false,
       isError: false
-    } as any);
+    } as unknown as ReturnType<typeof useQuery>);
 
     render(
       <HelmetProvider>

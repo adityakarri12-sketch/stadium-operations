@@ -26,6 +26,7 @@ describe('API Routes Integration Tests', () => {
       expect(res.body.success).toBe(true);
       expect(Array.isArray(res.body.data)).toBe(true);
       expect(res.body.data.length).toBeGreaterThan(0);
+      expect(res.headers['x-powered-by']).toBeUndefined();
     });
   });
 

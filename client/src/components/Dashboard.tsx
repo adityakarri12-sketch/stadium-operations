@@ -5,6 +5,8 @@ import { API_BASE_URL } from '../config/api';
 
 import { useStadium } from '../contexts/StadiumContext';
 import type { DashboardApiResponse, StadiumIncident, StadiumZone } from '../types/stadium';
+import { Skeleton } from './Skeleton';
+import { ErrorBanner } from './ErrorBanner';
 
 const fetchDashboardData = async (stadiumId: string | null): Promise<DashboardApiResponse> => {
   if (!stadiumId) throw new Error('No stadium selected');
@@ -119,12 +121,22 @@ export const Dashboard = () => {
 
   if (isLoading) {
     return (
-      <div className="typing-indicator" style={{ transform: 'scale(1.5)', margin: '4rem auto' }} aria-label="Loading dashboard data">...</div>
+      <div className="dashboard-grid" aria-label="Loading dashboard metrics">
+        <div className="glass-panel col-span-12" style={{ padding: '1.5rem' }}>
+          <Skeleton height="1.5rem" width="200px" style={{ marginBottom: '1rem' }} />
+          <div className="kpi-grid">
+            <Skeleton height="80px" borderRadius="var(--radius-sm)" />
+            <Skeleton height="80px" borderRadius="var(--radius-sm)" />
+            <Skeleton height="80px" borderRadius="var(--radius-sm)" />
+            <Skeleton height="80px" borderRadius="var(--radius-sm)" />
+          </div>
+        </div>
+      </div>
     );
   }
 
   if (isError || !dashboardData) {
-    return <div className="text-danger" role="alert">Error loading dashboard telemetry.</div>;
+    return <ErrorBanner message="Error loading stadium dashboard telemetry. Please verify connection." onRetry={() => queryClient.invalidateQueries({ queryKey: ['dashboard', activeStadiumId] })} />;
   }
 
   const { zones, events, incidents, kpis } = dashboardData;

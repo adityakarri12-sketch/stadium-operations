@@ -6,6 +6,8 @@ import { FiPieChart, FiBarChart2, FiActivity, FiAlertOctagon, FiCpu, FiTrendingU
 import { useStadium } from '../contexts/StadiumContext';
 import { useAuth } from '../contexts/AuthContext';
 import type { AnalyticsDigestResponse, DashboardApiResponse, StadiumZone } from '../types/stadium';
+import { Skeleton } from '../components/Skeleton';
+import { ErrorBanner } from '../components/ErrorBanner';
 
 const fetchDashboardData = async (stadiumId: string | null): Promise<DashboardApiResponse> => {
   if (!stadiumId) throw new Error('No stadium selected');
@@ -140,14 +142,24 @@ export const Analytics = () => {
 
   if (isLoading) {
     return (
-      <div className="page-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="typing-indicator" style={{ transform: 'scale(1.5)' }} aria-label="Loading analytics data">...</div>
+      <div className="page-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <Skeleton height="2.5rem" width="300px" />
+        <div className="kpi-grid">
+          <Skeleton height="90px" borderRadius="var(--radius-sm)" />
+          <Skeleton height="90px" borderRadius="var(--radius-sm)" />
+          <Skeleton height="90px" borderRadius="var(--radius-sm)" />
+        </div>
+        <Skeleton height="200px" borderRadius="var(--radius-sm)" />
       </div>
     );
   }
 
   if (isError || !dashboardData) {
-    return <div className="page-container text-danger" role="alert">Error loading operational analytics data.</div>;
+    return (
+      <div className="page-container">
+        <ErrorBanner message="Failed to load operational analytics data. Check server connectivity." />
+      </div>
+    );
   }
 
   // Safety Pictogram matrix (50 dots representing sections)

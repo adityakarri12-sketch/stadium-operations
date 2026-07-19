@@ -48,6 +48,7 @@ export const Login = () => {
   const [isFetchingHierarchy, setIsFetchingHierarchy] = useState(false);
   const [isFetchingZones, setIsFetchingZones] = useState(false);
   const [isSaving, setIsSaving]               = useState(false);
+  const [hierarchyError, setHierarchyError] = useState('');
 
   const from = (location.state as LoginLocationState | null)?.from?.pathname || '/dashboard';
 
@@ -56,6 +57,7 @@ export const Login = () => {
     if (step !== 'profile') return;
     const load = async () => {
       setIsFetchingHierarchy(true);
+      setHierarchyError('');
       try {
         const res  = await fetch(`${API_BASE_URL}/api/hierarchy`);
         const json = await res.json();
@@ -68,13 +70,30 @@ export const Login = () => {
           if (firstStadium) setSelectedStadiumId(firstStadium.id);
         }
       } catch {
-        /* silent */
+        setHierarchyError('Unable to load stadium hierarchy. Please try again.');
       } finally {
         setIsFetchingHierarchy(false);
       }
     };
     load();
   }, [step]);
+
+  useEffect(() => {
+    if (hierarchy.length === 0) {
+      return;
+    }
+
+    const selectedCountry = hierarchy.find((country) => country.id === selectedCountryId) ?? hierarchy[0];
+    if (selectedCountry.id !== selectedCountryId) {
+      setSelectedCountryId(selectedCountry.id);
+    }
+
+    const availableStadiums = selectedCountry.cities?.flatMap((city) => city.stadiums) ?? [];
+    const selectedStadiumExists = availableStadiums.some((stadium) => stadium.id === selectedStadiumId);
+    if (!selectedStadiumExists) {
+      setSelectedStadiumId(availableStadiums[0]?.id ?? '');
+    }
+  }, [hierarchy, selectedCountryId, selectedStadiumId]);
 
   // ── Fetch zones whenever stadium changes ──────────────────────────
   useEffect(() => {
@@ -155,12 +174,19 @@ export const Login = () => {
   // ── Shared input style ────────────────────────────────────────────
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '0.75rem 1rem',
-    background: 'rgba(255,255,255,0.05)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    borderRadius: '0.6rem', color: 'var(--text-main)',
+    background: 'linear-gradient(180deg, rgba(16, 23, 42, 0.96), rgba(16, 23, 42, 0.82))',
+    border: '1px solid rgba(0, 240, 255, 0.18)',
+    borderRadius: '0.85rem', color: 'var(--text-main)',
     fontSize: '0.95rem', outline: 'none',
-    transition: 'border-color 0.2s',
+    transition: 'border-color 0.2s, box-shadow 0.2s, transform 0.2s, background 0.2s',
     boxSizing: 'border-box',
+    boxShadow: '0 10px 25px rgba(0, 0, 0, 0.18)',
+    colorScheme: 'dark',
+  };
+
+  const selectOptionStyle: React.CSSProperties = {
+    backgroundColor: '#10172A',
+    color: '#F8FAFC',
   };
 
   const labelStyle: React.CSSProperties = {
@@ -269,6 +295,18 @@ export const Login = () => {
                   <div className="typing-indicator" style={{ margin: '0 auto 1rem' }}>...</div>
                   <p style={{ fontSize: '0.9rem' }}>Loading stadium network...</p>
                 </div>
+              ) : hierarchyError ? (
+                <div style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--danger)' }} role="alert">
+                  <p style={{ fontSize: '0.95rem', marginBottom: '1rem' }}>{hierarchyError}</p>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setStep('profile')}
+                    style={{ padding: '0.85rem 1.5rem', borderRadius: '0.75rem' }}
+                  >
+                    Retry loading
+                  </button>
+                </div>
               ) : (
                 <form onSubmit={handleProfileSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
 
@@ -282,10 +320,15 @@ export const Login = () => {
                   {/* Language */}
                   <div>
                     <label htmlFor="profile-language" style={labelStyle}><FiGlobe style={{ marginRight: '0.3rem' }} />Preferred Language</label>
-                    <select id="profile-language" style={inputStyle} value={language} onChange={e => setLanguage(e.target.value as LanguageCode)}>
-                      <option value="en">🇬🇧 English</option>
-                      <option value="es">🇪🇸 Español</option>
-                      <option value="fr">🇫🇷 Français</option>
+                    <select
+                      id="profile-language"
+                      style={inputStyle}
+                      value={language}
+                      onChange={e => setLanguage(e.target.value as LanguageCode)}
+                    >
+                      <option value="en" style={selectOptionStyle}>🇬🇧 English</option>
+                      <option value="es" style={selectOptionStyle}>🇪🇸 Español</option>
+                      <option value="fr" style={selectOptionStyle}>🇫🇷 Français</option>
                     </select>
                   </div>
 
@@ -293,17 +336,32 @@ export const Login = () => {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
                       <label htmlFor="profile-country" style={labelStyle}><FiGlobe style={{ marginRight: '0.3rem' }} />Country</label>
-                      <select id="profile-country" style={inputStyle} value={selectedCountryId} onChange={e => handleCountryChange(e.target.value)}>
+                      <select
+                        id="profile-country"
+                        style={inputStyle}
+                        value={selectedCountryId}
+                        onChange={e => handleCountryChange(e.target.value)}
+                        disabled={hierarchy.length === 0}
+                        aria-busy={isFetchingHierarchy}
+                      >
+                        <option value="" disabled style={selectOptionStyle}>{isFetchingHierarchy ? 'Loading countries...' : 'Select a country'}</option>
                         {hierarchy.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
+                          <option key={c.id} value={c.id} style={selectOptionStyle}>{c.name}</option>
                         ))}
                       </select>
                     </div>
                     <div>
                       <label htmlFor="profile-stadium" style={labelStyle}><FiMapPin style={{ marginRight: '0.3rem' }} />Stadium</label>
-                      <select id="profile-stadium" style={inputStyle} value={selectedStadiumId} onChange={e => setSelectedStadiumId(e.target.value)}>
+                      <select
+                        id="profile-stadium"
+                        style={inputStyle}
+                        value={selectedStadiumId}
+                        onChange={e => setSelectedStadiumId(e.target.value)}
+                        disabled={!selectedCountryId || availableStadiums.length === 0}
+                      >
+                        <option value="" disabled style={selectOptionStyle}>{selectedCountryId ? 'Select a stadium' : 'Select a country first'}</option>
                         {availableStadiums.map((s) => (
-                          <option key={s.id} value={s.id}>{s.name}</option>
+                          <option key={s.id} value={s.id} style={selectOptionStyle}>{s.name}</option>
                         ))}
                       </select>
                     </div>
@@ -317,9 +375,9 @@ export const Login = () => {
                       </label>
                       <select id="profile-section" style={inputStyle} value={selectedZoneName} onChange={e => setSelectedZoneName(e.target.value)} disabled={isFetchingZones || stadiumZones.length === 0}>
                         {stadiumZones.length === 0
-                          ? <option>Loading zones…</option>
+                          ? <option style={selectOptionStyle}>Loading zones…</option>
                           : stadiumZones.map((z) => (
-                            <option key={z.id} value={z.name}>{z.name}</option>
+                            <option key={z.id} value={z.name} style={selectOptionStyle}>{z.name}</option>
                           ))
                         }
                       </select>

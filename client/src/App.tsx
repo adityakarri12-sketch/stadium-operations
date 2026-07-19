@@ -20,6 +20,8 @@ const Analytics = lazy(() => import('./pages/Analytics').then(module => ({ defau
 const queryClient = new QueryClient();
 
 function App() {
+  const siteOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+
   return (
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
@@ -29,14 +31,16 @@ function App() {
           <meta name="description" content="Official FIFA World Cup 2026 smart stadium operations platform for live dashboards, maps, AI assistance, accessibility, and crowd intelligence." />
           <meta name="keywords" content="FIFA World Cup 2026, smart stadium, stadium operations, crowd analytics, accessibility, AI assistant" />
           <meta name="robots" content="index,follow" />
-          <link rel="canonical" href="https://fifa2026.smartstadium.example/" />
+          <link rel="canonical" href={siteOrigin ? `${siteOrigin}/` : '/'} />
           <meta property="og:type" content="website" />
           <meta property="og:title" content="FIFA World Cup 2026 Smart Stadium Platform" />
           <meta property="og:description" content="Live stadium intelligence for operations, navigation, accessibility, and AI-guided spectator support." />
-          <meta property="og:image" content="/og-image.png" />
+          <meta property="og:url" content={siteOrigin ? `${siteOrigin}/` : '/'} />
+          <meta property="og:image" content="/favicon.svg" />
           <meta name="twitter:card" content="summary_large_image" />
           <meta name="twitter:title" content="FIFA World Cup 2026 Smart Stadium Platform" />
           <meta name="twitter:description" content="Live stadium intelligence for operations, navigation, accessibility, and AI-guided spectator support." />
+          <meta name="twitter:image" content="/favicon.svg" />
           <script type="application/ld+json">
             {JSON.stringify({
               '@context': 'https://schema.org',

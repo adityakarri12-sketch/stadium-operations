@@ -11,14 +11,20 @@ beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
 
   // Mock speechSynthesis which is missing in jsdom
-  (window as any).speechSynthesis = {
-    cancel: vi.fn(),
-    speak: vi.fn(),
-  } as any;
-  (window as any).SpeechSynthesisUtterance = class {
-    lang = '';
-    text = '';
-  };
+  Object.defineProperty(window, 'speechSynthesis', {
+    value: {
+      cancel: vi.fn(),
+      speak: vi.fn(),
+    },
+    configurable: true,
+  });
+  Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+    value: class MockSpeechSynthesisUtterance {
+      lang = '';
+      text = '';
+    },
+    configurable: true,
+  });
 });
 
 describe('Assistant Page Component', () => {

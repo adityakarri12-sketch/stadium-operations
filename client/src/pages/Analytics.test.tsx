@@ -8,7 +8,7 @@ import * as StadiumContext from '../contexts/StadiumContext';
 import { useQuery } from '@tanstack/react-query';
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
-  const original = await importOriginal<any>();
+  const original = await importOriginal<typeof import('@tanstack/react-query')>();
   return {
     ...original,
     useQuery: vi.fn(),
@@ -37,8 +37,10 @@ describe('Analytics Component', () => {
       setActiveStadiumId: vi.fn()
     });
 
-    vi.mocked(useQuery).mockImplementation((options: any) => {
-      if (options.queryKey[0] === 'dashboard') {
+    vi.mocked(useQuery).mockImplementation((options) => {
+      const queryKey = options.queryKey as readonly [string, ...unknown[]];
+
+      if (queryKey[0] === 'dashboard') {
         return {
           data: {
             data: {
@@ -59,9 +61,9 @@ describe('Analytics Component', () => {
           },
           isLoading: false,
           isError: false
-        } as any;
+        } as unknown as ReturnType<typeof useQuery>;
       }
-      if (options.queryKey[0] === 'analyticsDigest') {
+      if (queryKey[0] === 'analyticsDigest') {
         return {
           data: {
             data: {
@@ -70,9 +72,9 @@ describe('Analytics Component', () => {
           },
           isLoading: false,
           isError: false
-        } as any;
+        } as unknown as ReturnType<typeof useQuery>;
       }
-      return { isLoading: true } as any;
+      return { isLoading: true } as unknown as ReturnType<typeof useQuery>;
     });
 
     render(

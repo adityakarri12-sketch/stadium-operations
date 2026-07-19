@@ -1333,3 +1333,31 @@ h1, h2, h3, h4, h5, h6 {
   border: 0;
 }
 
+/* WCAG 2.2 AA Focus Visible Outlines */
+*:focus-visible {
+  outline: 2px solid var(--accent-blue, #00f0ff) !important;
+  outline-offset: 3px !important;
+  border-radius: 4px;
+}
+
+/* Reduced Motion Override for Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Skeleton Loader Animation */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+

@@ -1,46 +1,74 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import dotenv from 'dotenv';
+import { env } from './config/env';
 import chatRoutes from './routes/chat';
 import apiRoutes from './routes/api';
 import analyticsRoutes from './routes/analytics';
 import { errorHandler } from './middleware/error';
-
-dotenv.config();
+import { securityAuditLogger } from './middleware/securityAudit';
 
 const app = express();
 
-// Middleware
-app.use(helmet());
+app.set('trust proxy', 1);
 
-const allowedOrigins = process.env.CLIENT_ORIGIN
-  ? process.env.CLIENT_ORIGIN.split(',').map(o => o.trim())
+// Security Middleware
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        connectSrc: ["'self'", 'http://localhost:*', 'https://*.netlify.app'],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
+app.disable('x-powered-by');
+
+// Extra Security Headers
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
+  next();
+});
+
+const allowedOrigins = env.CLIENT_ORIGIN
+  ? env.CLIENT_ORIGIN.split(',').map((o) => o.trim())
   : ['http://localhost:5173', 'http://localhost:4173'];
 
 const hasWildcard = allowedOrigins.includes('*');
 
-app.use(cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, curl, server-to-server)
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    if (hasWildcard) {
-      return callback(null, true);
-    }
-    return callback(new Error(`CORS: Origin ${origin} not allowed`));
-  },
-  credentials: !hasWildcard
-}));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      if (hasWildcard) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS: Origin ${origin} not allowed`));
+    },
+    credentials: !hasWildcard,
+  })
+);
 
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
+app.use(securityAuditLogger);
 
 // Routes
 app.use('/api/chat', chatRoutes);
 app.use('/api/analytics', analyticsRoutes);
-app.use('/api', apiRoutes); // schedules, facilities, etc.
+app.use('/api', apiRoutes);
 
 // Global Error Handler
 app.use(errorHandler);
